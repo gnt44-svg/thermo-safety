@@ -105,8 +105,6 @@ st.caption("참고용 시제품 · 작업 허용 여부 판정 불가")
 # 체감온도 계산 함수
 def calculate(ta, rh):
 
-    if not (20 <= ta <= 50 and 5 <= rh <= 99):
-        raise ValueError("계산 범위를 벗어났습니다.")
 
     tw = (
         ta * math.atan(
