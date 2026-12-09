@@ -1,106 +1,141 @@
 
-import streamlit as st
 import math
+import base64
 from pathlib import Path
+import streamlit as st
 
-# 전용 아이콘 설정
-icon_path = Path(__file__).with_name("icon.png")
-
+icon_path = Path(__file__).with_name('icon.png')
 st.set_page_config(
-    page_title="THERMO SAFETY",
-    page_icon=str(icon_path) if icon_path.exists() else "🌡️",
-    layout="centered"
+    page_title='THERMO SAFETY',
+    page_icon=str(icon_path) if icon_path.exists() else '🌡️',
+    layout='centered'
 )
 
-# 상단 화면
+# 모바일 화면: 간격을 줄이고 입력칸을 나란히 표시
+st.markdown('''
+<style>
+.block-container {max-width: 640px; padding: 3.1rem 1rem 1.5rem;}
+[data-testid="stVerticalBlock"] {gap: .65rem;}
+[data-testid="stHorizontalBlock"] {gap: .6rem;}
+@media(max-width: 640px) {
+  [data-testid="stHorizontalBlock"] {flex-wrap: nowrap !important;}
+  [data-testid="stColumn"], [data-testid="column"] {
+    min-width: 0 !important; flex: 1 1 0 !important;
+  }
+}
+.ts-header {display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.ts-header img {width:48px;height:48px;border-radius:12px;}
+.ts-name {font-size:1.3rem;font-weight:800;letter-spacing:.025em;line-height:1.2;}
+.ts-result {padding:16px;border-radius:14px;text-align:center;}
+</style>
+''', unsafe_allow_html=True)
+
+logo = '🌡️'
 if icon_path.exists():
-    st.image(str(icon_path), width=85)
+    encoded = base64.b64encode(icon_path.read_bytes()).decode('ascii')
+    logo = f'<img src="data:image/png;base64,{encoded}" alt="THERMO SAFETY">'
 
-st.title("THERMO SAFETY")
-st.subheader("체감온도 계산기")
+st.markdown(f'''
+<div class="ts-header">{logo}<div>
+<div class="ts-name">THERMO SAFETY</div>
+<div style="font-size:.85rem;opacity:.8">체감온도 계산기 · v1.2</div>
+</div></div>
+''', unsafe_allow_html=True)
 
-# 입력값 설정
-ta = st.number_input(
-    "기온 (℃)",
-    min_value=20.0,
-    max_value=50.0,
-    value=35.0,
-    step=0.1
-)
+st.caption('참고용 시제품 · 작업 허용 여부 판정 불가')
 
-rh = st.number_input(
-    "상대습도 (%)",
-    min_value=5.0,
-    max_value=99.0,
-    value=50.0,
-    step=0.1
-)
-
-# 체감온도 계산
-if st.button(
-    "체감온도 계산",
-    use_container_width=True,
-    type="primary"
-):
-
-    # 습구온도 산출
+# 계산 로직 (기상청 여름철 산출식)
+def calculate(ta, rh):
+    if not (20 <= ta <= 50 and 5 <= rh <= 99):
+        raise ValueError('계산 범위를 벗어났습니다.')
     tw = (
         ta * math.atan(0.151977 * (rh + 8.313659)**0.5)
         + math.atan(ta + rh)
         - math.atan(rh - 1.67633)
-        + 0.00391838 * rh**1.5
-        * math.atan(0.023101 * rh)
+        + 0.00391838 * rh**1.5 * math.atan(0.023101 * rh)
         - 4.686035
     )
+    return (-0.2442 + 0.55399 * tw + 0.45535 * ta
+            - 0.0022 * tw**2 + 0.00278 * tw * ta + 3.0)
 
-    # 기상청 체감온도 산출식
-    at = (
-        -0.2442 + 0.55399 * tw
-        + 0.45535 * ta
-        - 0.0022 * tw**2
-        + 0.00278 * tw * ta
-        + 3.0
-    )
-
-    st.divider()
-
-    st.metric("체감온도", f"{at:.2f} ℃")
-
-    # 체감온도 단계별 분류
+# 앱의 참고 분류 (기상특보 발령 여부와는 별개)
+def classify(at):
     if at >= 38:
-        st.error("🚨 위험")
-    elif at >= 35:
-        st.markdown("### :orange[⚠️ 경고]")
-    elif at >= 33:
-        st.warning("🟡 주의")
-    elif at >= 31:
-        st.info("🔵 관심")
+        return '🚨 위험', '#FCA5A5', '긴급조치 작업 외 옥외작업 중지 권고'
+    if at >= 35:
+        return '⚠️ 경고', '#FDBA74', '무더위 시간대(14~17시) 옥외작업 중지 권고'
+    if at >= 33:
+        return '❗ 주의', '#FDE047', '작업시간대 조정 또는 옥외작업 단축 권고'
+    if at >= 31:
+        return 'ℹ️ 관심', '#93C5FD', '냉방·통풍 등 폭염 예방조치 확인'
+    return '관심 기준 미만', '#CBD5E1', '고열·복사열 위험 및 현장 기준 별도 확인'
+
+col1, col2 = st.columns(2)
+with col1:
+    ta = st.number_input('기온 (℃)', 20.0, 50.0, value=None,
+                         step=0.1, format='%.1f', placeholder='20~50')
+with col2:
+    rh = st.number_input('습도 (%)', 5.0, 99.0, value=None,
+                         step=0.1, format='%.1f', placeholder='5~99',
+                         help='상대습도(%)를 입력하세요.')
+
+if st.button('체감온도 계산', type='primary', use_container_width=True):
+    if ta is None or rh is None:
+        st.warning('측정한 기온과 습도를 모두 입력하세요.')
     else:
-        st.info("⚪ 관심 기준 미만")
+        at = calculate(ta, rh)
+        level, color, action = classify(at)
+        st.markdown(f'''
+        <div class="ts-result" style="border:1px solid {color};background:#1C2633;color:{color}">
+          <div style="font-size:.8rem">추정 체감온도</div>
+          <div style="font-size:2.5rem;font-weight:800;line-height:1.3">{at:.2f} ℃</div>
+          <div style="font-size:1.15rem;font-weight:700">{level}</div>
+        </div>
+        ''', unsafe_allow_html=True)
+        st.caption('반올림 전 산출값 기준 · 기상특보와 별개')
+        st.markdown('**예방조치 안내**')
+        st.write(action)
+        if at >= 33:
+            st.markdown('**법정 휴식 기준: 폭염작업 해당 시**')
+            st.write('2시간 이내마다 20분 이상 휴식 부여')
+            st.caption('제560조 제3항의 예외 및 실제 적용 요건은 아래 법령 참조. 추가 휴식이 필요할 수 있습니다.')
+        elif at >= 31:
+            st.caption('폭염작업에 해당하면 냉방·통풍 또는 적절한 휴식 등의 조치가 필요합니다.')
+        st.warning('복사열·작업강도·보호구 미반영. 작업 허용시간 산정 및 WBGT 측정을 대체하지 않습니다.')
 
-    st.caption("반올림 전 산출값에 따른 참고 분류입니다.")
+with st.expander('체감온도 단계별 기준'):
+    st.markdown('''
+- 🔵 관심: 31℃ 이상 ~ 33℃ 미만
+- 🟡 주의: 33℃ 이상 ~ 35℃ 미만
+- 🟠 경고: 35℃ 이상 ~ 38℃ 미만
+- 🔴 위험: 38℃ 이상
 
-# 단계별 기준 안내
-st.divider()
+앱의 온도 구간 참고 분류이며 공식 기상특보가 아닙니다.
+''')
 
-with st.expander("체감온도 단계별 기준"):
-    st.markdown("""
-    - 🔵 **관심** : 31℃ 이상 ~ 33℃ 미만
-    - 🟡 **주의** : 33℃ 이상 ~ 35℃ 미만
-    - 🟠 **경고** : 35℃ 이상 ~ 38℃ 미만
-    - 🔴 **위험** : 38℃ 이상
-    """)
+with st.expander('법령 및 온열질환 예방수칙'):
+    st.markdown('''
+**산업안전보건기준에 관한 규칙 제559조 제4항, 제560조**
 
-# 하단 정보
-st.divider()
+- 폭염으로 인해 법정 측정 방법에 따른 체감온도가 31℃ 이상인 장소에서 장시간 작업하는 경우가 폭염작업에 해당합니다.
+- 체감온도 33℃ 이상에서 폭염작업을 하면 2시간 이내마다 최소 20분의 휴식을 부여해야 합니다.
+- 작업 특성상 휴식 부여가 매우 곤란하고 개인용 냉방·보냉장구 등 체온 상승을 줄이는 조치를 한 경우에는 법령상 예외가 있습니다.
+- 별표 13의2에 따른 측정 방법과 실제 작업 조건을 확인하세요.
 
-st.caption("산출식 출처: 기상청 기상자료개방포털")
-st.caption("단계 기준 참고: 한국산업안전보건공단")
-st.caption("Developed by 심재훈")
-st.caption("THERMO SAFETY v1.1")
+**폭염안전 5대 기본수칙**
 
-st.warning(
-    "개발용 시제품입니다. 복사열, 작업강도 및 보호구의 "
-    "영향을 반영하지 않으며, 고열 작업의 안전 판정이나 "
-    "공식 작업 기준을 대체하지 않습니다."
-)
+시원한 물 · 냉방장치 · 휴식 · 보냉장구 · 119 신고
+
+온열질환이 의심되면 즉시 작업을 중지하고 응급조치 및 119 신고를 하세요.
+
+[법령 원문](https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=280187)  
+[고용노동부 예방수칙 및 첨부 자료](https://www.moel.go.kr/local/daejeon/info/dataroom/view.do?bbs_seq=20260800043)
+''')
+
+with st.expander('사내 작업표준'):
+    st.info('미등록 · 사내 승인 및 기준 검증 후 별도 연동 예정')
+    st.caption('현행 사내 안전기준 및 작업표준을 별도로 확인하세요.')
+
+st.caption('[산출식: 기상청 기상자료개방포털](https://data.kma.go.kr/climate/windChill/selectWindChillChart.do) · Stull(2011) 습구온도 추정식')
+st.caption('개발용 시제품 · 계산기 교차 검증 및 사내 적용 승인 전')
+st.caption('Developed by 심재훈 · v1.2')
