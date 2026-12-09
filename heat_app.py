@@ -26,7 +26,19 @@ st.markdown('''
 .ts-header {display:flex;align-items:center;gap:12px;margin-bottom:8px;}
 .ts-header img {width:48px;height:48px;border-radius:12px;}
 .ts-name {font-size:1.3rem;font-weight:800;letter-spacing:.025em;line-height:1.2;}
-.ts-result {padding:16px;border-radius:14px;text-align:center;}
+.ts-result {
+    padding: 18px;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.ts-result-note {
+    margin-top: 10px;
+    margin-bottom: 14px;
+    font-size: .78rem;
+    opacity: .65;
+    line-height: 1.5;
+}
 </style>
 ''', unsafe_allow_html=True)
 
@@ -35,15 +47,26 @@ if icon_path.exists():
     encoded = base64.b64encode(icon_path.read_bytes()).decode('ascii')
     logo = f'<img src="data:image/png;base64,{encoded}" alt="THERMO SAFETY">'
 
-st.markdown(f'''
-<div class="ts-header">{logo}<div>
-<div class="ts-name">THERMO SAFETY</div>
-<div style="font-size:.85rem;opacity:.8">체감온도 계산기 · v1.2</div>
-</div></div>
-''', unsafe_allow_html=True)
-
-st.caption('참고용 시제품 · 작업 허용 여부 판정 불가')
-
+        st.markdown(f'''
+        <div class="ts-result"
+             style="border:1px solid {color};
+             background:#1C2633;color:{color}">
+          <div style="font-size:.8rem">
+            추정 체감온도
+          </div>
+          <div style="font-size:2.5rem;
+               font-weight:800;line-height:1.3">
+            {at:.2f} ℃
+          </div>
+          <div style="font-size:1.15rem;
+               font-weight:700">
+            {level}
+          </div>
+        </div>
+        <div class="ts-result-note">
+          반올림 전 산출값 기준 · 기상특보와 별개
+        </div>
+        ''', unsafe_allow_html=True)
 # 계산 로직 (기상청 여름철 산출식)
 def calculate(ta, rh):
     if not (20 <= ta <= 50 and 5 <= rh <= 99):
