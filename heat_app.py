@@ -1,12 +1,13 @@
 
 import math
 import base64
+from io import BytesIO
 from pathlib import Path
+from PIL import Image, ImageDraw
 import streamlit as st
 
-VERSION = "v1.2.5"
+VERSION = "v1.2.6"
 
-# 페이지 설정
 icon_path = Path(__file__).with_name("icon.png")
 
 st.set_page_config(
@@ -91,12 +92,10 @@ st.markdown("""
     padding: 22px 18px;
     border-radius: 14px;
     text-align: center;
-    background: #FFFFFF;
 }
 
 .ts-result-note {
-    padding-top: 12px;
-    padding-bottom: 12px;
+    padding: 12px 0;
     font-size: .78rem;
     color: #64748B;
     line-height: 1.6;
@@ -111,8 +110,10 @@ st.markdown("""
     font-weight: 700;
 }
 
-.ts-level svg {
+.ts-level img,
+.ts-guide-row img {
     flex-shrink: 0;
+    object-fit: contain;
 }
 
 .ts-action {
@@ -144,10 +145,6 @@ st.markdown("""
     border-bottom: 1px solid #DCE3EA;
 }
 
-.ts-guide-label {
-    font-weight: 700;
-}
-
 .ts-guide-range {
     margin-left: auto;
     font-size: .85rem;
@@ -163,60 +160,99 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# 단색 SVG 심벌
+# 단색 PNG 심벌 자동 생성
+@st.cache_data
 def get_icon(kind, color, size=28):
 
-    shapes = {
-        "normal": """
-<circle cx="12" cy="12" r="9"/>
-<path d="M8 12l3 3 5-6"/>
-""",
+    img = Image.new(
+        "RGBA",
+        (96, 96),
+        (0, 0, 0, 0)
+    )
 
-        "info": """
-<circle cx="12" cy="12" r="9"/>
-<path d="M12 11v6"/>
-<circle cx="12" cy="7.5" r=".7"
-fill="currentColor" stroke="none"/>
-""",
+    draw = ImageDraw.Draw(img)
 
-        "caution": """
-<circle cx="12" cy="12" r="9"/>
-<path d="M12 6.5v6"/>
-<circle cx="12" cy="16.5" r=".9"
-fill="currentColor" stroke="none"/>
-""",
+    if kind == "danger":
 
-        "warning": """
-<path d="M10.3 4.8a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3z"/>
-<path d="M12 9v5"/>
-<circle cx="12" cy="17.5" r=".9"
-fill="currentColor" stroke="none"/>
-""",
+        points = [
+            (32, 10), (64, 10),
+            (86, 32), (86, 64),
+            (64, 86), (32, 86),
+            (10, 64), (10, 32)
+        ]
 
-        "danger": """
-<path d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8z"/>
-<path d="M12 6.5v6"/>
-<circle cx="12" cy="16.5" r=".9"
-fill="currentColor" stroke="none"/>
-"""
-    }
+        draw.line(
+            points + [points[0]],
+            fill=color,
+            width=7,
+            joint="curve"
+        )
 
-    shape = shapes.get(kind, shapes["info"])
+    elif kind == "warning":
 
-    return f"""
-<svg xmlns="http://www.w3.org/2000/svg"
-width="{size}" height="{size}"
-viewBox="0 0 24 24"
-style="color:{color};display:block;"
-fill="none"
-stroke="{color}"
-stroke-width="1.9"
-stroke-linecap="round"
-stroke-linejoin="round"
-aria-hidden="true">
-{shape}
-</svg>
-"""
+        points = [
+            (48, 9),
+            (88, 83),
+            (8, 83),
+            (48, 9)
+        ]
+
+        draw.line(
+            points,
+            fill=color,
+            width=7,
+            joint="curve"
+        )
+
+    else:
+
+        draw.ellipse(
+            (10, 10, 86, 86),
+            outline=color,
+            width=7
+        )
+
+    if kind == "info":
+
+        draw.ellipse(
+            (44, 25, 52, 33),
+            fill=color
+        )
+
+        draw.rounded_rectangle(
+            (44, 40, 52, 69),
+            radius=4,
+            fill=color
+        )
+
+    else:
+
+        top = 36 if kind == "warning" else 25
+
+        draw.rounded_rectangle(
+            (44, top, 52, 57),
+            radius=4,
+            fill=color
+        )
+
+        draw.ellipse(
+            (44, 65, 52, 73),
+            fill=color
+        )
+
+    buffer = BytesIO()
+    img.save(buffer, format="PNG")
+
+    encoded = base64.b64encode(
+        buffer.getvalue()
+    ).decode("ascii")
+
+    return (
+        f'<img src="data:image/png;base64,{encoded}" '
+        f'width="{size}" height="{size}" '
+        f'style="width:{size}px;height:{size}px;" '
+        'alt="">'
+    )
 
 
 # 상단 로고
@@ -408,38 +444,32 @@ if submitted:
                 level, color, background, kind, action = classify(at)
 
                 label = "추정 체감온도"
-
                 note = "반올림 전 산출값 기준 · 참고 분류"
 
             symbol = get_icon(kind, color, 28)
 
             # 결과 카드
-            st.markdown(f"""
-<div class="ts-result"
-style="border:1px solid {color};
-background:{background};color:{color};">
+            result_html = (
+                f'<div class="ts-result" '
+                f'style="border:1px solid {color};'
+                f'background:{background};color:{color};">'
+                f'<div style="font-size:.85rem;font-weight:500;">'
+                f'{label}</div>'
+                f'<div style="font-size:2.7rem;'
+                f'font-weight:800;line-height:1.4;">'
+                f'{at:.2f} ℃</div>'
+                f'<div class="ts-level">'
+                f'{symbol}<span>{level}</span></div>'
+                f'</div>'
+                f'<div class="ts-result-note">'
+                f'계산에 사용한 값: {ta:.1f}℃ · {rh:.1f}%<br>'
+                f'{note}</div>'
+            )
 
-<div style="font-size:.85rem;font-weight:500;">
-{label}
-</div>
-
-<div style="font-size:2.7rem;
-font-weight:800;line-height:1.4;">
-{at:.2f} ℃
-</div>
-
-<div class="ts-level">
-{symbol}
-<span>{level}</span>
-</div>
-
-</div>
-
-<div class="ts-result-note">
-계산에 사용한 값: {ta:.1f}℃ · {rh:.1f}%<br>
-{note}
-</div>
-""", unsafe_allow_html=True)
+            st.markdown(
+                result_html,
+                unsafe_allow_html=True
+            )
 
             # 예방조치 안내
             if outside_range:
@@ -466,24 +496,49 @@ font-weight:800;line-height:1.4;">
 with st.expander("체감온도 단계별 기준"):
 
     guides = [
-        ("관심", "#005486", "info", "31℃ 이상 ~ 33℃ 미만"),
-        ("주의", "#997000", "caution", "33℃ 이상 ~ 35℃ 미만"),
-        ("경고", "#C2410C", "warning", "35℃ 이상 ~ 38℃ 미만"),
-        ("위험", "#C62828", "danger", "38℃ 이상")
+        (
+            "관심",
+            "#005486",
+            "info",
+            "31℃ 이상 ~ 33℃ 미만"
+        ),
+        (
+            "주의",
+            "#997000",
+            "caution",
+            "33℃ 이상 ~ 35℃ 미만"
+        ),
+        (
+            "경고",
+            "#C2410C",
+            "warning",
+            "35℃ 이상 ~ 38℃ 미만"
+        ),
+        (
+            "위험",
+            "#C62828",
+            "danger",
+            "38℃ 이상"
+        )
     ]
 
     for name, color, kind, temp_range in guides:
 
         symbol = get_icon(kind, color, 22)
 
-        st.markdown(f"""
-<div class="ts-guide-row">
-{symbol}
-<span class="ts-guide-label"
-style="color:{color}">{name}</span>
-<span class="ts-guide-range">{temp_range}</span>
-</div>
-""", unsafe_allow_html=True)
+        guide_html = (
+            f'<div class="ts-guide-row">'
+            f'{symbol}'
+            f'<span style="font-weight:700;color:{color};">'
+            f'{name}</span>'
+            f'<span class="ts-guide-range">'
+            f'{temp_range}</span></div>'
+        )
+
+        st.markdown(
+            guide_html,
+            unsafe_allow_html=True
+        )
 
     st.caption(
         "체감온도에 따른 참고 분류이며 "
@@ -506,9 +561,7 @@ st.caption(
 )
 
 st.caption("Stull(2011) 습구온도 추정식")
-
 st.caption("단계 기준 참고: 한국산업안전보건공단")
-
 st.caption("개발용 시제품 · 사내 적용 승인 전")
 
 st.markdown(f"""
