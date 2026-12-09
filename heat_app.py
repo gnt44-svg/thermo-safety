@@ -28,33 +28,33 @@ st.markdown("""
     gap: .65rem;
 }
 
-[data-testid="stHorizontalBlock"] {
+[da-testid="stHorizontalBlock"] {
     gap: .6rem;
 }
 
-[data-testid="InputInstructions"] {
+[da-testid="InputInstructions"] {
     display: none !important;
 }
 
-[data-testid="stNumberInputStepUp"],
-[data-testid="stNumberInputStepDown"],
-[data-testid="stNumberInput"] button.step-up,
-[data-testid="stNumberInput"] button.step-down {
+[da-testid="stNumberInputStepUp"],
+[da-testid="stNumberInputStepDown"],
+[da-testid="stNumberInput"] button.step-up,
+[da-testid="stNumberInput"] button.step-down {
     display: none !important;
 }
 
-[data-testid="stNumberInput"] input {
+[da-testid="stNumberInput"] input {
     font-size: 1.15rem !important;
     font-weight: 500;
 }
 
 @media(max-width: 640px) {
-    [data-testid="stHorizontalBlock"] {
+    [da-testid="stHorizontalBlock"] {
         flex-wrap: nowrap !important;
     }
 
-    [data-testid="stColumn"],
-    [data-testid="column"] {
+    [da-testid="stColumn"],
+    [da-testid="column"] {
         min-width: 0 !important;
         flex: 1 1 0 !important;
     }
@@ -151,7 +151,7 @@ st.markdown("""
     color: #163247;
 }
 
-[data-testid="stFormSubmitButton"] button {
+[da-testid="stFormSubmitButton"] button {
     min-height: 44px;
     border-radius: 10px;
     font-weight: 600;
@@ -161,7 +161,7 @@ st.markdown("""
 
 
 # 단색 PNG 심벌 자동 생성
-@st.cache_data
+@st.cache_da
 def get_icon(kind, color, size=28):
 
     img = Image.new(
@@ -241,14 +241,14 @@ def get_icon(kind, color, size=28):
         )
 
     buffer = BytesIO()
-    img.save(buffer, format="PNG")
+    img.save(buffer, form="PNG")
 
     encoded = base64.b64encode(
         buffer.getvalue()
     ).decode("ascii")
 
     return (
-        f'<img src="data:image/png;base64,{encoded}" '
+        f'<img src="da:image/png;base64,{encoded}" '
         f'width="{size}" height="{size}" '
         f'style="width:{size}px;height:{size}px;" '
         'alt="">'
@@ -258,10 +258,10 @@ def get_icon(kind, color, size=28):
 # 상단 로고
 logo = "🌡️"
 
-if icon_path.exists():
+if icon_ph.exists():
 
     encoded = base64.b64encode(
-        icon_path.read_bytes()
+        icon_ph.read_bytes()
     ).decode("ascii")
 
     logo = (
@@ -305,7 +305,7 @@ def calculate(ta, rh):
         + 3.0
     )
 
-    return at
+    return at = round(calculate(ta, rh), 1)
 
 
 # 체감온도 단계별 분류
@@ -457,7 +457,7 @@ if submitted:
                 f'{label}</div>'
                 f'<div style="font-size:2.7rem;'
                 f'font-weight:800;line-height:1.4;">'
-                f'{at:.2f} ℃</div>'
+                f'{at:.1f} ℃</div>'
                 f'<div class="ts-level">'
                 f'{symbol}<span>{level}</span></div>'
                 f'</div>'
