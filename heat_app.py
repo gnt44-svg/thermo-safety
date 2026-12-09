@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 import streamlit as st
 
-VERSION = "v1.2.6"
+VERSION = "v1.2.7"
 
 icon_path = Path(__file__).with_name("icon.png")
 
@@ -28,33 +28,33 @@ st.markdown("""
     gap: .65rem;
 }
 
-[da-testid="stHorizontalBlock"] {
+[data-testid="stHorizontalBlock"] {
     gap: .6rem;
 }
 
-[da-testid="InputInstructions"] {
+[data-testid="InputInstructions"] {
     display: none !important;
 }
 
-[da-testid="stNumberInputStepUp"],
-[da-testid="stNumberInputStepDown"],
-[da-testid="stNumberInput"] button.step-up,
-[da-testid="stNumberInput"] button.step-down {
+[data-testid="stNumberInputStepUp"],
+[data-testid="stNumberInputStepDown"],
+[data-testid="stNumberInput"] button.step-up,
+[data-testid="stNumberInput"] button.step-down {
     display: none !important;
 }
 
-[da-testid="stNumberInput"] input {
+[data-testid="stNumberInput"] input {
     font-size: 1.15rem !important;
     font-weight: 500;
 }
 
 @media(max-width: 640px) {
-    [da-testid="stHorizontalBlock"] {
+    [data-testid="stHorizontalBlock"] {
         flex-wrap: nowrap !important;
     }
 
-    [da-testid="stColumn"],
-    [da-testid="column"] {
+    [data-testid="stColumn"],
+    [data-testid="column"] {
         min-width: 0 !important;
         flex: 1 1 0 !important;
     }
@@ -151,7 +151,7 @@ st.markdown("""
     color: #163247;
 }
 
-[da-testid="stFormSubmitButton"] button {
+[data-testid="stFormSubmitButton"] button {
     min-height: 44px;
     border-radius: 10px;
     font-weight: 600;
@@ -161,7 +161,7 @@ st.markdown("""
 
 
 # 단색 PNG 심벌 자동 생성
-@st.cache_da
+@st.cache_data
 def get_icon(kind, color, size=28):
 
     img = Image.new(
@@ -241,14 +241,14 @@ def get_icon(kind, color, size=28):
         )
 
     buffer = BytesIO()
-    img.save(buffer, form="PNG")
+    img.save(buffer, format="PNG")
 
     encoded = base64.b64encode(
         buffer.getvalue()
     ).decode("ascii")
 
     return (
-        f'<img src="da:image/png;base64,{encoded}" '
+        f'<img src="data:image/png;base64,{encoded}" '
         f'width="{size}" height="{size}" '
         f'style="width:{size}px;height:{size}px;" '
         'alt="">'
@@ -258,10 +258,10 @@ def get_icon(kind, color, size=28):
 # 상단 로고
 logo = "🌡️"
 
-if icon_ph.exists():
+if icon_path.exists():
 
     encoded = base64.b64encode(
-        icon_ph.read_bytes()
+        icon_path.read_bytes()
     ).decode("ascii")
 
     logo = (
@@ -305,7 +305,7 @@ def calculate(ta, rh):
         + 3.0
     )
 
-    return at = round(calculate(ta, rh), 1)
+    return at
 
 
 # 체감온도 단계별 분류
@@ -411,7 +411,7 @@ if submitted:
     else:
 
         try:
-            at = calculate(ta, rh)
+            at = round(calculate(ta, rh), 1)
 
         except OverflowError:
             at = float("nan")
@@ -444,7 +444,7 @@ if submitted:
                 level, color, background, kind, action = classify(at)
 
                 label = "추정 체감온도"
-                note = "반올림 전 산출값 기준 · 참고 분류"
+                note = "소수점 첫째 자리 반올림값 기준 · 참고 분류"
 
             symbol = get_icon(kind, color, 28)
 
