@@ -34,7 +34,7 @@ st.markdown("""
     display: none !important;
 }
 
-/* 숫자 입력창의 증감 버튼 제거 */
+/* 숫자 입력창 증감 버튼 제거 */
 [data-testid="stNumberInputStepUp"],
 [data-testid="stNumberInputStepDown"],
 [data-testid="stNumberInput"] button.step-up,
@@ -42,7 +42,6 @@ st.markdown("""
     display: none !important;
 }
 
-/* 입력 숫자 강조 */
 [data-testid="stNumberInput"] input {
     font-size: 1.15rem !important;
     font-weight: 500;
@@ -60,6 +59,7 @@ st.markdown("""
     }
 }
 
+/* 상단 헤더 */
 .ts-header {
     display: flex;
     align-items: center;
@@ -68,9 +68,10 @@ st.markdown("""
 }
 
 .ts-header img {
-    width: 48px;
-    height: 48px;
+    width: 54px;
+    height: 54px;
     border-radius: 12px;
+    object-fit: contain;
 }
 
 .ts-name {
@@ -78,20 +79,58 @@ st.markdown("""
     font-weight: 800;
     letter-spacing: .025em;
     line-height: 1.2;
+    color: #005486;
 }
 
+.ts-subtitle {
+    font-size: .85rem;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+/* 결과 카드 */
 .ts-result {
-    padding: 18px;
+    padding: 22px 18px;
     border-radius: 14px;
     text-align: center;
+    background: #FFFFFF;
 }
 
 .ts-result-note {
     padding-top: 12px;
     padding-bottom: 12px;
     font-size: .78rem;
-    opacity: .7;
-    line-height: 1.5;
+    color: #64748B;
+    line-height: 1.6;
+}
+
+/* 예방조치 카드 */
+.ts-action {
+    padding: 16px;
+    background: #FFFFFF;
+    border: 1px solid #DCE3EA;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    color: #163247;
+}
+
+.ts-action-title {
+    font-size: .85rem;
+    font-weight: 700;
+    color: #005486;
+    margin-bottom: 8px;
+}
+
+.ts-action-text {
+    font-size: .95rem;
+    line-height: 1.6;
+}
+
+/* 계산 버튼 */
+[data-testid="stFormSubmitButton"] button {
+    min-height: 44px;
+    border-radius: 10px;
+    font-weight: 600;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -101,21 +140,27 @@ st.markdown("""
 logo = "🌡️"
 
 if icon_path.exists():
+
     encoded = base64.b64encode(
         icon_path.read_bytes()
     ).decode("ascii")
 
-    logo = f'<img src="data:image/png;base64,{encoded}" alt="THERMO SAFETY">'
+    logo = (
+        f'<img src="data:image/png;base64,{encoded}" '
+        'alt="THERMO SAFETY">'
+    )
 
 st.markdown(f"""
 <div class="ts-header">
-{logo}
-<div>
-<div class="ts-name">THERMO SAFETY</div>
-<div style="font-size:.85rem;opacity:.8">
-체감온도 계산기 · v1.2.3
-</div>
-</div>
+    {logo}
+    <div>
+        <div class="ts-name">
+            THERMO SAFETY
+        </div>
+        <div class="ts-subtitle">
+            체감온도 계산기 · v1.2.4
+        </div>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -154,35 +199,40 @@ def classify(at):
     if at >= 38:
         return (
             "🚨 위험",
-            "#FCA5A5",
+            "#C62828",
+            "#FFF1F2",
             "긴급조치 작업 외 옥외작업 중지 권고"
         )
 
     elif at >= 35:
         return (
             "⚠️ 경고",
-            "#FDBA74",
+            "#C2410C",
+            "#FFF7ED",
             "무더위 시간대 옥외작업 중지 권고"
         )
 
     elif at >= 33:
         return (
             "❗ 주의",
-            "#FDE047",
+            "#997000",
+            "#FFFBEB",
             "작업시간대 조정 또는 옥외작업 단축 권고"
         )
 
     elif at >= 31:
         return (
             "ℹ️ 관심",
-            "#93C5FD",
+            "#005486",
+            "#EFF6FF",
             "냉방·통풍 및 온열질환 예방조치 확인"
         )
 
     else:
         return (
             "관심 기준 미만",
-            "#CBD5E1",
+            "#64748B",
+            "#F8FAFC",
             "작업환경 및 복사열 위험 별도 확인"
         )
 
@@ -197,6 +247,7 @@ with st.form(
     col1, col2 = st.columns(2)
 
     with col1:
+
         ta = st.number_input(
             "기온 (℃)",
             min_value=20.0,
@@ -207,6 +258,7 @@ with st.form(
         )
 
     with col2:
+
         rh = st.number_input(
             "습도 (%)",
             min_value=5.0,
@@ -215,7 +267,7 @@ with st.form(
             step=0.1,
             format="%.1f",
             placeholder="습도 입력",
-            help="온습도계의 상대습도(%)를 입력하세요."
+            help="온습도계에 표시되는 상대습도(%)를 입력하세요."
         )
 
     submitted = st.form_submit_button(
@@ -230,22 +282,29 @@ if submitted:
 
     if ta is None or rh is None:
 
-        st.warning("기온과 습도를 모두 입력하세요.")
+        st.warning(
+            "기온과 습도를 모두 입력하세요."
+        )
 
     elif not math.isfinite(ta) or not math.isfinite(rh):
 
-        st.error("올바른 측정값을 입력하세요.")
+        st.error(
+            "올바른 측정값을 입력하세요."
+        )
 
     else:
 
         try:
             at = calculate(ta, rh)
+
         except OverflowError:
             at = float("nan")
 
         if not math.isfinite(at):
 
-            st.error("계산할 수 없는 입력값입니다.")
+            st.error(
+                "계산할 수 없는 입력값입니다."
+            )
 
         else:
 
@@ -254,7 +313,8 @@ if submitted:
             if outside_range:
 
                 level = "⚠️ 검증 범위 초과"
-                color = "#FDBA74"
+                color = "#C2410C"
+                background = "#FFF7ED"
                 label = "외삽 추정 체감온도"
 
                 action = (
@@ -262,29 +322,39 @@ if submitted:
                     "고열 작업환경을 별도로 평가하세요."
                 )
 
-                note = "검증되지 않은 추정값 · 안전 판정 불가"
+                note = (
+                    "검증되지 않은 추정값 · 안전 판정 불가"
+                )
 
             else:
 
-                level, color, action = classify(at)
-                label = "추정 체감온도"
-                note = "반올림 전 산출값 기준 · 참고 분류"
+                level, color, background, action = classify(at)
 
+                label = "추정 체감온도"
+
+                note = (
+                    "반올림 전 산출값 기준 · 참고 분류"
+                )
+
+            # 결과 카드
             st.markdown(f"""
 <div class="ts-result"
 style="border:1px solid {color};
-background:#1C2633;color:{color}">
+background:{background};
+color:{color};">
 
-<div style="font-size:.8rem">
+<div style="font-size:.85rem;font-weight:500;">
 {label}
 </div>
 
-<div style="font-size:2.5rem;
-font-weight:800;line-height:1.3">
+<div style="font-size:2.7rem;
+font-weight:800;
+line-height:1.4;">
 {at:.2f} ℃
 </div>
 
-<div style="font-size:1.15rem;font-weight:700">
+<div style="font-size:1.2rem;
+font-weight:700;">
 {level}
 </div>
 
@@ -296,14 +366,23 @@ font-weight:800;line-height:1.3">
 </div>
 """, unsafe_allow_html=True)
 
+            # 예방조치 안내
             if outside_range:
 
                 st.warning(action)
 
             else:
 
-                st.markdown("**예방조치 안내**")
-                st.write(action)
+                st.markdown(f"""
+<div class="ts-action">
+    <div class="ts-action-title">
+        예방조치 안내
+    </div>
+    <div class="ts-action-text">
+        {action}
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
             st.caption(
                 "복사열·작업강도·보호구 미반영. "
@@ -331,7 +410,9 @@ with st.expander("체감온도 단계별 기준"):
 # 사내 작업표준
 with st.expander("사내 작업표준"):
 
-    st.info("사내 승인 및 기준 검증 후 연동 예정")
+    st.info(
+        "사내 승인 및 기준 검증 후 연동 예정"
+    )
 
 
 # 출처 및 개발 정보
@@ -343,9 +424,19 @@ st.caption(
 )
 
 st.caption("Stull(2011) 습구온도 추정식")
+
 st.caption("단계 기준 참고: 한국산업안전보건공단")
+
 st.caption("개발용 시제품 · 사내 적용 승인 전")
 
-st.caption(
-    "Developed by 심재훈 · THERMO SAFETY v1.2.3"
-)
+st.markdown("""
+<div style="
+text-align:center;
+font-size:.75rem;
+color:#64748B;
+padding-top:8px;
+padding-bottom:12px;">
+Developed by 심재훈<br>
+THERMO SAFETY · v1.2.4
+</div>
+""", unsafe_allow_html=True)
