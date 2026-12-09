@@ -48,7 +48,7 @@ st.markdown("""
     font-weight: 500;
 }
 
-@media(max-width: 640px) {
+@media(-width: 640px) {
     [data-testid="stHorizontalBlock"] {
         flex-wrap: nowrap !important;
     }
@@ -382,7 +382,7 @@ with st.form(
         rh = st.number_input(
             "습도 (%)",
             min_value=5.0,
-            max_value=99.0,
+            max_value=100.0,
             value=None,
             step=0.1,
             format="%.1f",
