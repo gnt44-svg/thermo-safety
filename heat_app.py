@@ -4,6 +4,8 @@ import base64
 from pathlib import Path
 import streamlit as st
 
+VERSION = "v1.2.5"
+
 # 페이지 설정
 icon_path = Path(__file__).with_name("icon.png")
 
@@ -29,12 +31,10 @@ st.markdown("""
     gap: .6rem;
 }
 
-/* Enter 안내 제거 */
 [data-testid="InputInstructions"] {
     display: none !important;
 }
 
-/* 숫자 입력창 증감 버튼 제거 */
 [data-testid="stNumberInputStepUp"],
 [data-testid="stNumberInputStepDown"],
 [data-testid="stNumberInput"] button.step-up,
@@ -59,7 +59,6 @@ st.markdown("""
     }
 }
 
-/* 상단 헤더 */
 .ts-header {
     display: flex;
     align-items: center;
@@ -88,7 +87,6 @@ st.markdown("""
     margin-top: 4px;
 }
 
-/* 결과 카드 */
 .ts-result {
     padding: 22px 18px;
     border-radius: 14px;
@@ -104,7 +102,19 @@ st.markdown("""
     line-height: 1.6;
 }
 
-/* 예방조치 카드 */
+.ts-level {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.ts-level svg {
+    flex-shrink: 0;
+}
+
 .ts-action {
     padding: 16px;
     background: #FFFFFF;
@@ -126,7 +136,24 @@ st.markdown("""
     line-height: 1.6;
 }
 
-/* 계산 버튼 */
+.ts-guide-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #DCE3EA;
+}
+
+.ts-guide-label {
+    font-weight: 700;
+}
+
+.ts-guide-range {
+    margin-left: auto;
+    font-size: .85rem;
+    color: #163247;
+}
+
 [data-testid="stFormSubmitButton"] button {
     min-height: 44px;
     border-radius: 10px;
@@ -134,6 +161,62 @@ st.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
+
+
+# 단색 SVG 심벌
+def get_icon(kind, color, size=28):
+
+    shapes = {
+        "normal": """
+<circle cx="12" cy="12" r="9"/>
+<path d="M8 12l3 3 5-6"/>
+""",
+
+        "info": """
+<circle cx="12" cy="12" r="9"/>
+<path d="M12 11v6"/>
+<circle cx="12" cy="7.5" r=".7"
+fill="currentColor" stroke="none"/>
+""",
+
+        "caution": """
+<circle cx="12" cy="12" r="9"/>
+<path d="M12 6.5v6"/>
+<circle cx="12" cy="16.5" r=".9"
+fill="currentColor" stroke="none"/>
+""",
+
+        "warning": """
+<path d="M10.3 4.8a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3z"/>
+<path d="M12 9v5"/>
+<circle cx="12" cy="17.5" r=".9"
+fill="currentColor" stroke="none"/>
+""",
+
+        "danger": """
+<path d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8z"/>
+<path d="M12 6.5v6"/>
+<circle cx="12" cy="16.5" r=".9"
+fill="currentColor" stroke="none"/>
+"""
+    }
+
+    shape = shapes.get(kind, shapes["info"])
+
+    return f"""
+<svg xmlns="http://www.w3.org/2000/svg"
+width="{size}" height="{size}"
+viewBox="0 0 24 24"
+style="color:{color};display:block;"
+fill="none"
+stroke="{color}"
+stroke-width="1.9"
+stroke-linecap="round"
+stroke-linejoin="round"
+aria-hidden="true">
+{shape}
+</svg>
+"""
 
 
 # 상단 로고
@@ -152,15 +235,11 @@ if icon_path.exists():
 
 st.markdown(f"""
 <div class="ts-header">
-    {logo}
-    <div>
-        <div class="ts-name">
-            THERMO SAFETY
-        </div>
-        <div class="ts-subtitle">
-            체감온도 계산기 · v1.2.4
-        </div>
-    </div>
+{logo}
+<div>
+<div class="ts-name">THERMO SAFETY</div>
+<div class="ts-subtitle">체감온도 계산기 · {VERSION}</div>
+</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -198,33 +277,37 @@ def classify(at):
 
     if at >= 38:
         return (
-            "🚨 위험",
+            "위험",
             "#C62828",
             "#FFF1F2",
+            "danger",
             "긴급조치 작업 외 옥외작업 중지 권고"
         )
 
     elif at >= 35:
         return (
-            "⚠️ 경고",
+            "경고",
             "#C2410C",
             "#FFF7ED",
+            "warning",
             "무더위 시간대 옥외작업 중지 권고"
         )
 
     elif at >= 33:
         return (
-            "❗ 주의",
+            "주의",
             "#997000",
             "#FFFBEB",
+            "caution",
             "작업시간대 조정 또는 옥외작업 단축 권고"
         )
 
     elif at >= 31:
         return (
-            "ℹ️ 관심",
+            "관심",
             "#005486",
             "#EFF6FF",
+            "info",
             "냉방·통풍 및 온열질환 예방조치 확인"
         )
 
@@ -233,6 +316,7 @@ def classify(at):
             "관심 기준 미만",
             "#64748B",
             "#F8FAFC",
+            "info",
             "작업환경 및 복사열 위험 별도 확인"
         )
 
@@ -282,15 +366,11 @@ if submitted:
 
     if ta is None or rh is None:
 
-        st.warning(
-            "기온과 습도를 모두 입력하세요."
-        )
+        st.warning("기온과 습도를 모두 입력하세요.")
 
     elif not math.isfinite(ta) or not math.isfinite(rh):
 
-        st.error(
-            "올바른 측정값을 입력하세요."
-        )
+        st.error("올바른 측정값을 입력하세요.")
 
     else:
 
@@ -302,9 +382,7 @@ if submitted:
 
         if not math.isfinite(at):
 
-            st.error(
-                "계산할 수 없는 입력값입니다."
-            )
+            st.error("계산할 수 없는 입력값입니다.")
 
         else:
 
@@ -312,9 +390,10 @@ if submitted:
 
             if outside_range:
 
-                level = "⚠️ 검증 범위 초과"
+                level = "검증 범위 초과"
                 color = "#C2410C"
                 background = "#FFF7ED"
+                kind = "warning"
                 label = "외삽 추정 체감온도"
 
                 action = (
@@ -322,40 +401,36 @@ if submitted:
                     "고열 작업환경을 별도로 평가하세요."
                 )
 
-                note = (
-                    "검증되지 않은 추정값 · 안전 판정 불가"
-                )
+                note = "검증되지 않은 추정값 · 안전 판정 불가"
 
             else:
 
-                level, color, background, action = classify(at)
+                level, color, background, kind, action = classify(at)
 
                 label = "추정 체감온도"
 
-                note = (
-                    "반올림 전 산출값 기준 · 참고 분류"
-                )
+                note = "반올림 전 산출값 기준 · 참고 분류"
+
+            symbol = get_icon(kind, color, 28)
 
             # 결과 카드
             st.markdown(f"""
 <div class="ts-result"
 style="border:1px solid {color};
-background:{background};
-color:{color};">
+background:{background};color:{color};">
 
 <div style="font-size:.85rem;font-weight:500;">
 {label}
 </div>
 
 <div style="font-size:2.7rem;
-font-weight:800;
-line-height:1.4;">
+font-weight:800;line-height:1.4;">
 {at:.2f} ℃
 </div>
 
-<div style="font-size:1.2rem;
-font-weight:700;">
-{level}
+<div class="ts-level">
+{symbol}
+<span>{level}</span>
 </div>
 
 </div>
@@ -375,12 +450,8 @@ font-weight:700;">
 
                 st.markdown(f"""
 <div class="ts-action">
-    <div class="ts-action-title">
-        예방조치 안내
-    </div>
-    <div class="ts-action-text">
-        {action}
-    </div>
+<div class="ts-action-title">예방조치 안내</div>
+<div class="ts-action-text">{action}</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -394,12 +465,25 @@ font-weight:700;">
 # 체감온도 단계별 기준
 with st.expander("체감온도 단계별 기준"):
 
-    st.markdown("""
-- 🔵 **관심** : 31℃ 이상 ~ 33℃ 미만
-- 🟡 **주의** : 33℃ 이상 ~ 35℃ 미만
-- 🟠 **경고** : 35℃ 이상 ~ 38℃ 미만
-- 🔴 **위험** : 38℃ 이상
-""")
+    guides = [
+        ("관심", "#005486", "info", "31℃ 이상 ~ 33℃ 미만"),
+        ("주의", "#997000", "caution", "33℃ 이상 ~ 35℃ 미만"),
+        ("경고", "#C2410C", "warning", "35℃ 이상 ~ 38℃ 미만"),
+        ("위험", "#C62828", "danger", "38℃ 이상")
+    ]
+
+    for name, color, kind, temp_range in guides:
+
+        symbol = get_icon(kind, color, 22)
+
+        st.markdown(f"""
+<div class="ts-guide-row">
+{symbol}
+<span class="ts-guide-label"
+style="color:{color}">{name}</span>
+<span class="ts-guide-range">{temp_range}</span>
+</div>
+""", unsafe_allow_html=True)
 
     st.caption(
         "체감온도에 따른 참고 분류이며 "
@@ -410,9 +494,7 @@ with st.expander("체감온도 단계별 기준"):
 # 사내 작업표준
 with st.expander("사내 작업표준"):
 
-    st.info(
-        "사내 승인 및 기준 검증 후 연동 예정"
-    )
+    st.info("사내 승인 및 기준 검증 후 연동 예정")
 
 
 # 출처 및 개발 정보
@@ -429,7 +511,7 @@ st.caption("단계 기준 참고: 한국산업안전보건공단")
 
 st.caption("개발용 시제품 · 사내 적용 승인 전")
 
-st.markdown("""
+st.markdown(f"""
 <div style="
 text-align:center;
 font-size:.75rem;
@@ -437,6 +519,6 @@ color:#64748B;
 padding-top:8px;
 padding-bottom:12px;">
 Developed by 심재훈<br>
-THERMO SAFETY · v1.2.4
+THERMO SAFETY · {VERSION}
 </div>
 """, unsafe_allow_html=True)
