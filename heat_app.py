@@ -4,7 +4,7 @@ import base64
 from pathlib import Path
 import streamlit as st
 
-# 페이지 및 아이콘 설정
+# 페이지 설정
 icon_path = Path(__file__).with_name("icon.png")
 
 st.set_page_config(
@@ -13,7 +13,7 @@ st.set_page_config(
     layout="centered"
 )
 
-# 모바일 UI 디자인
+# UI 디자인
 st.markdown("""
 <style>
 .block-container {
@@ -27,6 +27,25 @@ st.markdown("""
 
 [data-testid="stHorizontalBlock"] {
     gap: .6rem;
+}
+
+/* Enter 안내 제거 */
+[data-testid="InputInstructions"] {
+    display: none !important;
+}
+
+/* 숫자 입력창의 증감 버튼 제거 */
+[data-testid="stNumberInputStepUp"],
+[data-testid="stNumberInputStepDown"],
+[data-testid="stNumberInput"] button.step-up,
+[data-testid="stNumberInput"] button.step-down {
+    display: none !important;
+}
+
+/* 입력 숫자 강조 */
+[data-testid="stNumberInput"] input {
+    font-size: 1.15rem !important;
+    font-weight: 500;
 }
 
 @media(max-width: 640px) {
@@ -94,7 +113,7 @@ st.markdown(f"""
 <div>
 <div class="ts-name">THERMO SAFETY</div>
 <div style="font-size:.85rem;opacity:.8">
-체감온도 계산기 · v1.2.2
+체감온도 계산기 · v1.2.3
 </div>
 </div>
 </div>
@@ -136,7 +155,7 @@ def classify(at):
         return (
             "🚨 위험",
             "#FCA5A5",
-            "무더위 시간대 긴급조치 작업 외 옥외작업 중지 권고"
+            "긴급조치 작업 외 옥외작업 중지 권고"
         )
 
     elif at >= 35:
@@ -168,44 +187,50 @@ def classify(at):
         )
 
 
-# 기온 및 습도 입력
-col1, col2 = st.columns(2)
-
-with col1:
-    ta = st.number_input(
-        "기온 (℃)",
-        min_value=20.0,
-        value=None,
-        step=0.1,
-        format="%.1f",
-        placeholder="기온 입력"
-    )
-
-with col2:
-    rh = st.number_input(
-        "습도 (%)",
-        min_value=5.0,
-        max_value=99.0,
-        value=None,
-        step=0.1,
-        format="%.1f",
-        placeholder="습도 입력",
-        help="온습도계에 표시되는 상대습도(%)를 입력하세요."
-    )
-
-
-# 체감온도 계산 버튼
-if st.button(
-    "체감온도 계산",
-    type="primary",
-    use_container_width=True
+# 입력 폼
+with st.form(
+    "heat_form",
+    border=False,
+    enter_to_submit=False
 ):
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        ta = st.number_input(
+            "기온 (℃)",
+            min_value=20.0,
+            value=None,
+            step=0.1,
+            format="%.1f",
+            placeholder="기온 입력"
+        )
+
+    with col2:
+        rh = st.number_input(
+            "습도 (%)",
+            min_value=5.0,
+            max_value=99.0,
+            value=None,
+            step=0.1,
+            format="%.1f",
+            placeholder="습도 입력",
+            help="온습도계의 상대습도(%)를 입력하세요."
+        )
+
+    submitted = st.form_submit_button(
+        "체감온도 계산",
+        type="primary",
+        use_container_width=True
+    )
+
+
+# 계산 및 결과 출력
+if submitted:
 
     if ta is None or rh is None:
 
-        st.warning(
-            "측정한 기온과 습도를 모두 입력하세요."
-        )
+        st.warning("기온과 습도를 모두 입력하세요.")
 
     elif not math.isfinite(ta) or not math.isfinite(rh):
 
@@ -231,10 +256,12 @@ if st.button(
                 level = "⚠️ 검증 범위 초과"
                 color = "#FDBA74"
                 label = "외삽 추정 체감온도"
+
                 action = (
                     "산출식의 검증 범위를 초과하였습니다. "
                     "고열 작업환경을 별도로 평가하세요."
                 )
+
                 note = "검증되지 않은 추정값 · 안전 판정 불가"
 
             else:
@@ -243,7 +270,6 @@ if st.button(
                 label = "추정 체감온도"
                 note = "반올림 전 산출값 기준 · 참고 분류"
 
-            # 결과 카드
             st.markdown(f"""
 <div class="ts-result"
 style="border:1px solid {color};
@@ -265,6 +291,7 @@ font-weight:800;line-height:1.3">
 </div>
 
 <div class="ts-result-note">
+계산에 사용한 값: {ta:.1f}℃ · {rh:.1f}%<br>
 {note}
 </div>
 """, unsafe_allow_html=True)
@@ -307,7 +334,7 @@ with st.expander("사내 작업표준"):
     st.info("사내 승인 및 기준 검증 후 연동 예정")
 
 
-# 하단 출처 및 개발 정보
+# 출처 및 개발 정보
 st.divider()
 
 st.caption(
@@ -316,11 +343,9 @@ st.caption(
 )
 
 st.caption("Stull(2011) 습구온도 추정식")
-
 st.caption("단계 기준 참고: 한국산업안전보건공단")
-
 st.caption("개발용 시제품 · 사내 적용 승인 전")
 
 st.caption(
-    "Developed by 심재훈 · THERMO SAFETY v1.2.2"
+    "Developed by 심재훈 · THERMO SAFETY v1.2.3"
 )
