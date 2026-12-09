@@ -422,7 +422,7 @@ if submitted:
 
         else:
 
-            outside_range = ta > 50
+            outside_range = ta > 50 or rh > 99
 
             if outside_range:
 
