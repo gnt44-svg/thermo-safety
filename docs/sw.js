@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='thermo-safety-offline-v1.3.0';
+const CACHE='thermo-safety-offline-v1.3.0-icon2';
 const ASSETS=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('thermo-safety-offline-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
