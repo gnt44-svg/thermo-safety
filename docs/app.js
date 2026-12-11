@@ -28,7 +28,7 @@ if(typeof document!=='undefined'){
  });
  let ready=false;
  function status(){el('status').textContent=ready?(navigator.onLine?'오프라인 준비 완료':'오프라인 모드 · 준비 완료'):(navigator.onLine?'오프라인 저장 확인 필요':'오프라인 준비 미확인');}
- async function checkReady(){try{const scope=new URL('./',location.href);const cache=await caches.open('thermo-safety-offline-v1.3.0');const required=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];const hits=await Promise.all(required.map(p=>cache.match(new URL(p,scope))));ready=Boolean(navigator.serviceWorker.controller)&&hits.every(Boolean);status();}catch(e){ready=false;status();}}
+ async function checkReady(){try{const scope=new URL('./',location.href);const cache=await caches.open('thermo-safety-offline-v1.3.0-icon2');const required=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];const hits=await Promise.all(required.map(p=>cache.match(new URL(p,scope))));ready=Boolean(navigator.serviceWorker.controller)&&hits.every(Boolean);status();}catch(e){ready=false;status();}}
  window.addEventListener('online',status);window.addEventListener('offline',status);
  if('serviceWorker' in navigator&&'caches' in window){navigator.serviceWorker.addEventListener('controllerchange',checkReady);navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(checkReady).catch(()=>{ready=false;status();});}else{el('status').textContent='오프라인 설치 미지원 · 현재 화면에서 계산 가능';}
 }
